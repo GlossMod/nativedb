@@ -38,7 +38,11 @@ jobs:
       - name: Install dependencies
         run: yarn
       - name: Build
+        env:
+          VITE_NATIVES_REF: ${{ github.sha }}
         run: yarn run build
+      - name: Exclude GitHub-hosted database downloads from Pages
+        run: find dist/data -mindepth 2 -maxdepth 2 -type f -name natives.json -delete
       - name: Setup Pages
         uses: actions/configure-pages@v4
       - name: Upload artifact

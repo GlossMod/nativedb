@@ -383,3 +383,15 @@
 @media (max-width: 1023px) {
   .database-footer .footer-inner { padding: 10px 16px; }
 }
+
+.export-status {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 4px 24px;
+  text-align: end;
+  font-size: 13px;
+}
+.export-status button {
+  margin-inline-start: 8px;
+  color: var(--primary);
+}

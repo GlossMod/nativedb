@@ -1,82 +1,124 @@
-import { useEffect, useState } from 'react'
-import type { Game } from './routes'
+import { useCallback, useEffect, useSyncExternalStore } from 'react'
+import type { Catalog, DirectoryGroup, NativeFilter, SearchGroup } from './database-format'
+import { isGame, type Game } from './routes'
 
-export type NativeFilter = 'all' | 'known' | 'commented'
-export interface NativeEntry {
+type ResourceState<T> =
+  | { status: 'idle' | 'loading' | 'failed'; data?: undefined }
+  | { status: 'ready'; data: T }
+const idle = { status: 'idle', data: undefined } as const
+
+async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
+  const response = await fetch(url, { signal })
+  if (!response.ok) throw new Error(`Could not load ${url}: HTTP ${response.status}`)
+  return response.json()
+}
+
+// A directory row and the inspector can subscribe to the same in-flight shard.
+function resourceCache<T>() {
+  const files = new Map<string, {
+    state: ResourceState<T>
+    notify: Set<() => void>
+  }>()
+  return (url: string) => {
+    let file = files.get(url)
+    if (!file) {
+      file = { state: idle, notify: new Set() }
+      files.set(url, file)
+    }
+    return file
+  }
+}
+
+function useJsonFile<T>(cache: ReturnType<typeof resourceCache<T>>, url?: string) {
+  const file = url ? cache(url) : undefined
+  const subscribe = useCallback((notify: () => void) => {
+    file?.notify.add(notify)
+    return () => {
+      file?.notify.delete(notify)
+    }
+  }, [file])
+  const state = useSyncExternalStore(subscribe, () => file?.state ?? idle)
+
+  const load = useCallback(() => {
+    if (!file || !url || file.state.status === 'loading' || file.state.status === 'ready') return
+    const publish = (next: ResourceState<T>) => {
+      file.state = next
+      for (const notify of file.notify) notify()
+    }
+    publish({ status: 'loading' })
+    void fetchJson<T>(url).then(
+      (data) => publish({ status: 'ready', data }),
+      () => publish({ status: 'failed' }),
+    )
+  }, [file, url])
+  useEffect(() => {
+    if (file?.state.status === 'idle') load()
+  }, [file, load])
+  return { ...state, retry: load }
+}
+
+const catalogs = resourceCache<Catalog>()
+const namespaces = resourceCache<Record<string, INative>>()
+const indexes = resourceCache<SearchGroup[]>()
+const dataRoot = (game: Game) => import.meta.env.BASE_URL + 'data/' + game + '/'
+
+export function useCatalog(game: Game) {
+  return useJsonFile(catalogs, dataRoot(game) + 'catalog.json')
+}
+
+export function useNamespace(game: Game, namespace?: string) {
+  const file = namespace && dataRoot(game) + 'namespaces/' + encodeURIComponent(namespace) + '.json'
+  return useJsonFile(namespaces, file || undefined)
+}
+
+export function useSearchIndex(game: Game, enabled: boolean) {
+  return useJsonFile(indexes, enabled ? dataRoot(game) + 'search.json' : undefined)
+}
+
+export function loadExport(game: Game, signal: AbortSignal) {
+  const revision = import.meta.env.VITE_NATIVES_REF
+  const url = revision
+    ? `https://cdn.jsdelivr.net/gh/GlossMod/nativedb@${revision}/public/data/${game}/natives.json`
+    : dataRoot(game) + 'natives.json'
+  return fetchJson<INatives>(url, signal)
+}
+
+interface Bootstrap {
+  game: Game
+  namespace: string
   hash: string
   native: INative
 }
-export interface NamespaceGroup {
-  name: string
-  entries: NativeEntry[]
-}
 
-export function groupNatives(records: INatives): NamespaceGroup[] {
-  return Object.entries(records).map(([name, entries]) => ({
-    name,
-    entries: Object.entries(entries).map(([hash, native]) => ({ hash, native })),
-  }))
-}
-
-export function nativeStats(groups: NamespaceGroup[]) {
-  const counts = { namespaces: groups.length, natives: 0, comments: 0, known: 0 }
-  for (const { entries } of groups) {
-    counts.natives += entries.length
-    for (const { native } of entries) {
-      if (native.comment.trim()) counts.comments++
-      if (!native.name.startsWith('_')) counts.known++
-    }
+function readBootstrap() {
+  const element = document.getElementById('native-bootstrap')
+  if (!element?.textContent) return
+  try {
+    const seed: Bootstrap = JSON.parse(element.textContent)
+    if (isGame(seed.game) && seed.namespace && seed.hash && seed.native?.name)
+      return { ...seed, landing: location.pathname.split('/').filter(Boolean).length <= 2 }
+  } catch {
+    // A stale or incomplete page can still load the catalog and namespace.
   }
-  return counts
 }
 
-function matchesQuery(namespace: string, { hash, native }: NativeEntry, query: string) {
-  return [
-    namespace + '::' + native.name,
-    hash,
-    native.jhash,
-    native.gta_hash,
-    native.comment,
-    ...(native.old_names ?? []),
-    ...native.params.map((p) => p.name),
-  ].some((value) => value?.toLowerCase().includes(query))
-}
+export const bootstrap = readBootstrap()
 
-export function findNatives(groups: NamespaceGroup[], search: string, filter: NativeFilter) {
+export function findNatives(
+  groups: SearchGroup[],
+  search: string,
+  filter: NativeFilter,
+): DirectoryGroup[] {
   const query = search.trim().toLowerCase()
-  if (!query && filter === 'all') return groups
   return groups.flatMap((group) => {
     const entries = group.entries.filter((entry) => {
-      if (filter === 'known' && entry.native.name.startsWith('_')) return false
-      if (filter === 'commented' && !entry.native.comment.trim()) return false
-      return !query || matchesQuery(group.name, entry, query)
+      if (filter === 'known' && entry.name.startsWith('_')) return false
+      if (filter === 'commented' && !entry.commented) return false
+      return !query
+        || (group.name + '::' + entry.name).toLowerCase().includes(query)
+        || entry.hash.toLowerCase().includes(query)
+        || entry.fields.some((field) => field.toLowerCase().includes(query))
     })
-    return entries.length ? [{ name: group.name, entries }] : []
+    return entries.length ? [{ name: group.name, entries, count: entries.length }] : []
   })
-}
-
-type LoadState = { status: 'loading' | 'failed' } | { status: 'ready'; records: INatives }
-
-export function useNativeDatabase(game: Game) {
-  const [state, setState] = useState<LoadState>({ status: 'loading' })
-  const [attempt, setAttempt] = useState(0)
-  useEffect(() => {
-    const controller = new AbortController()
-    async function load() {
-      setState({ status: 'loading' })
-      try {
-        const response = await fetch(import.meta.env.BASE_URL + 'data/' + game + '/natives.json', {
-          signal: controller.signal,
-        })
-        if (!response.ok) throw new Error('Database unavailable')
-        const records: INatives = await response.json()
-        if (!controller.signal.aborted) setState({ status: 'ready', records })
-      } catch {
-        if (!controller.signal.aborted) setState({ status: 'failed' })
-      }
-    }
-    void load()
-    return () => controller.abort()
-  }, [game, attempt])
-  return { state, retry: () => setAttempt((previous) => previous + 1) }
 }

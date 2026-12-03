@@ -3,12 +3,14 @@ import { Link } from 'react-router'
 import GitHubLink from '@/components/GitHubLink'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { languageTag } from '@/data/routes'
+import { languageTag, type Game } from '@/data/routes'
+import { loadExport } from '@/data/natives'
+import { downloadNatives } from '@/ts/exportNatives'
 import { languageNames, useI18n, type Locale } from '@/i18n'
 import './database-chrome.css'
 
 interface DatabaseHeaderProps {
-  game: string
+  game: Game
   search: string
   stats: { namespaces: number; natives: number; comments: number; known: number }
   ready: boolean
@@ -16,7 +18,6 @@ interface DatabaseHeaderProps {
   onChangeGame: (game: string) => void
   onSearch: (value: string) => void
   onToggleDirectory: () => void
-  onExport: () => void
 }
 
 export default function DatabaseHeader({
@@ -28,10 +29,30 @@ export default function DatabaseHeader({
   onChangeGame,
   onSearch,
   onToggleDirectory,
-  onExport,
 }: DatabaseHeaderProps) {
   const { t, locale, setLocale } = useI18n()
   const searchInput = useRef<HTMLInputElement>(null)
+  const exportRequest = useRef<AbortController | null>(null)
+  const [exportStatus, setExportStatus] = useState<'idle' | 'loading' | 'failed'>('idle')
+  useEffect(() => () => exportRequest.current?.abort(), [game])
+
+  async function exportGame() {
+    if (exportRequest.current) return
+    const request = new AbortController()
+    exportRequest.current = request
+    setExportStatus('loading')
+    try {
+      const records = await loadExport(game, request.signal)
+      if (request.signal.aborted) return
+      downloadNatives(records)
+      setExportStatus('idle')
+    } catch {
+      if (!request.signal.aborted) setExportStatus('failed')
+    } finally {
+      exportRequest.current = null
+    }
+  }
+
   const [dark, setDark] = useState(document.documentElement.dataset.theme === 'dark')
   const theme = dark ? 'dark' : 'light'
   const logo = `/native-db-gamepad-${theme}.png`
@@ -166,9 +187,10 @@ export default function DatabaseHeader({
           <Button
             className="export-button"
             aria-label={t('headerExport')}
-            disabled={!ready}
+            disabled={exportStatus === 'loading'}
+            aria-busy={exportStatus === 'loading'}
             title={t('headerExport')}
-            onClick={onExport}
+            onClick={exportGame}
           >
             <i className="mdi mdi-download" aria-hidden="true" />
             <span className="export-full">{t('headerExport')}</span>
@@ -176,6 +198,12 @@ export default function DatabaseHeader({
           </Button>
         </div>
       </div>
+      {exportStatus !== 'idle' && (
+        <div className="export-status" role="status">
+          {t('headerExport')} · {t(exportStatus)}
+          {exportStatus === 'failed' && <button onClick={exportGame}>{t('retry')}</button>}
+        </div>
+      )}
       <div className="stats-strip">
         <div className="stats-inner">
           <strong className="game-title">{gameTitle}</strong>

@@ -1,17 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import DatabaseHeader from '@/components/DatabaseHeader'
 import DatabaseFooter from '@/components/DatabaseFooter'
 import { NamespaceDirectory } from '@/components/NamespaceDirectory'
 import { NativeInspector } from '@/components/NativeInspector'
 import { Button } from '@/components/ui/button'
-import {
-  findNatives,
-  groupNatives,
-  nativeStats,
-  useNativeDatabase,
-  type NativeFilter,
-} from '@/data/natives'
+import { bootstrap, findNatives, useCatalog, useNamespace, useSearchIndex } from '@/data/natives'
+import type { Catalog, DirectoryGroup, NativeFilter } from '@/data/database-format'
 import {
   gamePath,
   isGame,
@@ -23,33 +18,27 @@ import {
   type Locale,
 } from '@/data/routes'
 import { preferredLocale, useI18n } from '@/i18n'
-import { downloadNatives } from '@/ts/exportNatives'
 import { nativeSignature } from '@/data/signature'
 import '../workspace.css'
 
 export function DatabaseRoute() {
   const { locale, game: gameParam, namespace, nativeName } = useParams()
   const { search, hash, pathname } = useLocation()
-  if (!isLocale(locale)) {
-    const legacyGame = locale?.toUpperCase()
-    if (!locale || (isGame(legacyGame) && !gameParam && !namespace)) {
-      return (
-        <Navigate
-          replace
-          to={gamePath(preferredLocale(), isGame(legacyGame) ? legacyGame : 'GTAV') + search + hash}
-        />
-      )
-    }
-    return <MissingPage />
-  }
-  const game = (gameParam || 'GTAV').toUpperCase()
+  const legacyGame = locale?.toUpperCase()
+  const legacy = !locale || (isGame(legacyGame) && !gameParam && !namespace)
+  if (!isLocale(locale) && !legacy) return <MissingPage />
+  const game = (legacy ? legacyGame || 'GTAV' : gameParam || 'GTAV').toUpperCase()
   if (!isGame(game)) return <MissingPage />
-  const path =
-    namespace && nativeName
-      ? nativePath(locale, game, namespace, nativeName)
-      : gamePath(locale, game)
-  if (pathname !== path) return <Navigate replace to={path + search + hash} />
-  return <DatabasePage key={game} game={game} namespace={namespace} nativeName={nativeName} />
+  const language = isLocale(locale) ? locale : preferredLocale()
+  const path = namespace && nativeName
+    ? nativePath(language, game, namespace, nativeName)
+    : gamePath(language, game)
+  return (
+    <>
+      {pathname !== path && <Navigate replace to={path + search + hash} />}
+      <DatabasePage key={game} game={game} namespace={namespace} nativeName={nativeName} />
+    </>
+  )
 }
 
 export function MissingPage() {
@@ -80,32 +69,62 @@ interface PageProps {
   nativeName?: string
 }
 
+const emptyGroups: DirectoryGroup[] = []
+const emptyStats: Catalog['stats'] = { namespaces: 0, natives: 0, comments: 0, known: 0 }
+
 function DatabasePage({ game, namespace, nativeName }: PageProps) {
   const { locale, t } = useI18n()
   const navigate = useNavigate()
-  const { state, retry } = useNativeDatabase(game)
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<NativeFilter>('all')
   const [directoryOpen, setDirectoryOpen] = useState(false)
   const detail = useRef<HTMLDivElement>(null)
-  const records = state.status === 'ready' ? state.records : undefined
-  const groups = useMemo(() => (records ? groupNatives(records) : []), [records])
-  const stats = useMemo(() => nativeStats(groups), [groups])
-  const results = useMemo(() => findNatives(groups, search, filter), [groups, search, filter])
-  // A direct URL identifies a record in the full database, even when the directory is filtered.
-  const selectedGroup = namespace ? groups.find((group) => group.name === namespace) : results[0]
-  const selected = nativeName
-    ? selectedGroup?.entries.find((entry) => entry.native.name === nativeName)
-    : selectedGroup?.entries[0]
-  const missing = Boolean(nativeName && state.status === 'ready' && !selected)
+  const catalog = useCatalog(game)
+  const filtering = Boolean(search.trim()) || filter !== 'all'
+  const index = useSearchIndex(game, filtering)
+  const directorySearch = useDeferredValue(search)
+  const results = useMemo<DirectoryGroup[]>(() => {
+    if (!filtering) return catalog.data?.namespaces ?? emptyGroups
+    return index.data ? findNatives(index.data, directorySearch, filter) : emptyGroups
+  }, [catalog.data, filtering, index.data, directorySearch, filter])
+  const directory = filtering ? index : catalog
+  const directoryStatus = directory.status === 'idle' ? 'loading' : directory.status
+
+  // Reuse the record already visible in the static HTML while the shard is loading.
+  const seed = bootstrap?.game === game && (
+    namespace
+      ? namespace === bootstrap.namespace && nativeName === bootstrap.native.name
+      : !filtering && bootstrap.landing
+  ) ? bootstrap : undefined
+  const selectedNamespace = namespace ?? results[0]?.name ?? seed?.namespace
+  const listedNamespace = catalog.data?.namespaces.some((group) => group.name === selectedNamespace)
+  // A static page can start its own shard before the catalog arrives. Validate other URLs first.
+  const canLoadShard = listedNamespace ?? Boolean(seed)
+  const shard = useNamespace(game, canLoadShard ? selectedNamespace : undefined)
+  const entries = useMemo(() => Object.entries(shard.data ?? {}), [shard.data])
+  const firstHash = results[0]?.entries?.[0]?.hash
+  const match = useMemo(() => {
+    if (nativeName) return entries.find(([, native]) => native.name === nativeName)
+    if (firstHash) {
+      const native = shard.data?.[firstHash]
+      return native ? [firstHash, native] as const : undefined
+    }
+    return entries[0]
+  }, [entries, nativeName, firstHash, shard.data])
+  const selected = match ? { hash: match[0], native: match[1] }
+    : seed?.namespace === selectedNamespace ? seed : undefined
+  const missing = Boolean(nativeName && (listedNamespace === false || (shard.data && !match)))
+  const selectedHash = selected?.hash
   const related = useMemo(() => {
-    if (!selected || !selectedGroup) return []
-    const group = groups.find((group) => group.name === selectedGroup.name)
-    return (group?.entries ?? [])
-      .filter((entry) => entry.hash !== selected.hash)
+    if (!selectedHash || !selectedNamespace) return []
+    return entries.slice(0, 4)
+      .filter(([hash]) => hash !== selectedHash)
       .slice(0, 3)
-      .map(({ native, hash }) => ({ namespace: selectedGroup.name, name: native.name, hash }))
-  }, [groups, selectedGroup, selected])
+      .map(([hash, native]) => ({ namespace: selectedNamespace, name: native.name, hash }))
+  }, [entries, selectedHash, selectedNamespace])
+  const detailResource = selectedNamespace ? (canLoadShard ? shard : catalog) : directory
+  const detailStatus = detailResource.status === 'failed' ? 'failed'
+    : !selectedNamespace && directoryStatus === 'ready' ? 'noResults' : 'loading'
 
   const title =
     (namespace && nativeName ? namespace + '::' + nativeName + ' · ' : '') +
@@ -146,7 +165,7 @@ function DatabasePage({ game, namespace, nativeName }: PageProps) {
   }, [game, locale, namespace, nativeName, missing, title, description])
   useEffect(() => {
     detail.current?.scrollTo({ top: 0 })
-  }, [selected?.hash])
+  }, [selectedHash])
 
   function clearFilters() {
     setSearch('')
@@ -155,9 +174,9 @@ function DatabasePage({ game, namespace, nativeName }: PageProps) {
 
   function select(namespace: string, hash: string) {
     if (
-      !results
+      filtering && !results
         .find((group) => group.name === namespace)
-        ?.entries.some((entry) => entry.hash === hash)
+        ?.entries?.some((entry) => entry.hash === hash)
     )
       clearFilters()
     if (directoryOpen) {
@@ -181,8 +200,8 @@ function DatabasePage({ game, namespace, nativeName }: PageProps) {
       <DatabaseHeader
         game={game}
         search={search}
-        stats={stats}
-        ready={Boolean(records)}
+        stats={catalog.data?.stats ?? emptyStats}
+        ready={Boolean(catalog.data)}
         directoryOpen={directoryOpen}
         onChangeGame={(value) => {
           if (isGame(value)) navigate(gamePath(locale, value))
@@ -192,27 +211,26 @@ function DatabasePage({ game, namespace, nativeName }: PageProps) {
           if (window.matchMedia('(max-width: 1023px)').matches) setDirectoryOpen(true)
         }}
         onToggleDirectory={() => setDirectoryOpen((open) => !open)}
-        onExport={() => {
-          if (records) downloadNatives(records)
-        }}
       />
       <div className={'workspace' + (directoryOpen ? ' directory-open' : '')}>
         <NamespaceDirectory
           game={game}
           groups={results}
-          search={search}
+          status={directoryStatus}
+          onRetry={directory.retry}
+          search={directorySearch}
           filter={filter}
-          selectedNamespace={selectedGroup?.name}
-          selectedHash={selected?.hash}
+          selectedNamespace={selectedNamespace}
+          selectedHash={selectedHash}
           onFilter={setFilter}
           onSelect={select}
           onClear={clearFilters}
         />
         <div ref={detail} className="detail-pane" tabIndex={-1}>
-          {selected && selectedGroup ? (
+          {selected && selectedNamespace ? (
             <NativeInspector
               game={game}
-              namespace={selectedGroup.name}
+              namespace={selectedNamespace}
               hash={selected.hash}
               native={selected.native}
               related={related}
@@ -224,20 +242,20 @@ function DatabasePage({ game, namespace, nativeName }: PageProps) {
                 aria-hidden="true"
                 className={
                   'mdi ' +
-                  (state.status === 'failed'
+                  (detailStatus === 'failed'
                     ? 'mdi-database-alert-outline'
-                    : state.status === 'loading'
+                    : detailStatus === 'loading'
                       ? 'mdi-database-outline'
                       : 'mdi-magnify')
                 }
               />
-              <p role="status">{t(state.status === 'ready' ? 'noResults' : state.status)}</p>
-              {state.status === 'failed' && (
-                <Button variant="outline" onClick={retry}>
+              <p role="status">{t(detailStatus)}</p>
+              {detailStatus === 'failed' && (
+                <Button variant="outline" onClick={detailResource.retry}>
                   {t('retry')}
                 </Button>
               )}
-              {state.status === 'ready' && (search || filter !== 'all') && (
+              {detailStatus === 'noResults' && filtering && (
                 <Button variant="outline" onClick={clearFilters}>
                   {t('clear')}
                 </Button>
