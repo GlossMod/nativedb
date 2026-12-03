@@ -1,27 +1,24 @@
-const Main = {
-    "Expand All": "全部展开",
-    "Collapse All": "全部折叠",
-    "Copy Name": "复制名称",
-    "Copy Hash": "复制 Hash",
-    "No comment available": "无可用评论",
-    "This native is not used in the scripts": "此 native 未在脚本中使用",
-    "Namespaces": "命名空间",
-    "Natives": "Natives",
-    "Comments": "评论",
-    "Known names": "已知名称",
-    "Generate natives.h": "生成 natives.h",
-    "Copyed~": "复制成功~",
+export default {
+  seoDescription: '按名称、命名空间或哈希搜索{game}原生函数，查看函数签名、参数与数据库注释。',
+  GTAV: '侠盗猎车手 V',
+  RDR2: '荒野大镖客：救赎 2',
+  RDR1: '荒野大镖客：救赎',
+  directory: '命名空间与函数目录',
+  all: '全部',
+  known: '已命名',
+  commented: '含注释',
+  collapseAll: '全部折叠',
+  expandAll: '全部展开',
+  more: '查看更多（{count}）',
+  noResults: '没有匹配的函数',
+  clear: '清除筛选',
+  loading: '正在加载数据库…',
+  failed: '游戏数据库加载失败。',
+  retry: '重试',
+  database: '游戏原生函数数据库',
+  copyright: '版权所有',
+  links: '友情链接',
+  linksLoading: '正在加载友链…',
+  linksFailed: '友情链接加载失败。',
+  linksEmpty: '暂无友情链接。',
 }
-
-const Games = {
-    "GTAV": "侠盗猎车手 V",
-    "RDR2": "荒野大镖客：救赎 2",
-    "RDR1": "荒野大镖客：救赎",
-}
-
-const lang = {
-    ...Main,
-    ...Games
-}
-
-export default lang

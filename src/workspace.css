@@ -1,0 +1,54 @@
+.database-app {
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  width: 100%;
+  max-width: 1280px;
+  min-height: 0;
+  margin-inline: auto;
+}
+.detail-pane {
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+}
+.detail-pane:focus {
+  outline: none;
+}
+.detail-state {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: min(360px, 100%);
+  padding: 24px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.detail-state i {
+  color: var(--primary);
+  font-size: 28px;
+}
+.detail-state .mdi-database-alert-outline {
+  color: var(--error);
+}
+.detail-state button {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 14px;
+  background: var(--panel);
+  color: var(--primary);
+}
+@media (max-width: 1023px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workspace:not(.directory-open) .directory,
+  .workspace.directory-open .detail-pane {
+    display: none;
+  }
+}

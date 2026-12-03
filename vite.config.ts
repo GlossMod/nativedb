@@ -1,45 +1,29 @@
 import { fileURLToPath, URL } from 'node:url'
+import { defineConfig, type Plugin } from 'vite'
+import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
+import { generateStaticPages } from './scripts/static-pages'
 
-import { defineConfig } from 'vite'
-import vue from '@vitejs/plugin-vue'
-import AutoImport from 'unplugin-auto-import/vite'
-import Components from 'unplugin-vue-components/vite'
-import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
-import { exec } from 'child_process'
-
-// https://vite.dev/config/
-export default defineConfig({
-  plugins: [
-    vue(),
-    AutoImport({
-      resolvers: [ElementPlusResolver()],
-    }),
-    Components({
-      resolvers: [ElementPlusResolver()],
-    }),
-
-  ],
-  resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url))
-    }
-  },
-  build: {
-    rollupOptions: {
-      plugins: [
-        {
-          name: 'copy-index-to-404',
-          closeBundle() {
-            exec('cp dist/index.html dist/404.html', (err, stdout, stderr) => {
-              if (err) {
-                console.error(`Error copying index.html to 404.html: ${stderr}`);
-              } else {
-                console.log('index.html successfully copied to 404.html');
-              }
-            });
-          }
-        }
-      ]
-    }
+function searchablePages(): Plugin {
+  let output: string
+  let root: string
+  return {
+    name: 'localized-static-pages',
+    apply: 'build',
+    configResolved(config) {
+      output = config.build.outDir
+      root = config.root
+    },
+    async closeBundle() {
+      const result = await generateStaticPages(output, root)
+      console.info(
+        `Generated ${result.pages} static pages and ${result.sitemaps} sitemap shards (${Math.round(result.bytes / 1e6)} MB total).`,
+      )
+    },
   }
+}
+
+export default defineConfig({
+  plugins: [react(), tailwindcss(), searchablePages()],
+  resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
 })

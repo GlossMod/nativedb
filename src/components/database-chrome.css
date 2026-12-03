@@ -1,0 +1,385 @@
+
+.database-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  border-bottom: 1px solid var(--line);
+  background: var(--header);
+  color: var(--ink);
+}
+.database-header .header-main {
+  max-width: 1280px;
+  margin: auto;
+  padding: 8px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+}
+.database-header .brand-group,
+.database-header .brand,
+.database-header .utility-actions {
+  display: flex;
+  align-items: center;
+}
+.database-header .brand-group {
+  gap: 16px;
+  flex-shrink: 0;
+}
+.database-header .brand {
+  gap: 8px;
+  text-decoration: none;
+  color: inherit;
+}
+.database-header .brand-icon {
+  display: block;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+}
+.database-header .brand-text {
+  display: flex;
+  flex-direction: column;
+}
+.database-header .brand-text strong {
+  font: 700 16px/20px var(--headline);
+  white-space: nowrap;
+}
+.database-header .brand-text > span {
+  font: 12px/18px var(--mono);
+  color: var(--muted);
+}
+.database-header button,
+.database-header select,
+.database-header input {
+  font: inherit;
+  letter-spacing: 0;
+}
+.database-header button {
+  cursor: pointer;
+}
+.database-header .icon-button {
+  text-decoration: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.database-header .icon-button:hover {
+  background: var(--low);
+  color: var(--ink);
+}
+.database-header .directory-toggle {
+  display: none;
+}
+.database-header .game-select {
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0 10px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 12px;
+  max-width: 90px;
+}
+.database-header .global-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 100px;
+  flex: 1;
+  max-width: 448px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 16px;
+  background: var(--panel);
+  color: var(--muted);
+  height: 46px;
+}
+.database-header .global-search:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+.database-header .global-search > i {
+  font-size: 18px;
+}
+.database-header .global-search input {
+  border: 0;
+  outline: 0;
+  padding: 0;
+  min-width: 0;
+  width: 100%;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 20px;
+}
+.database-header .global-search input::placeholder {
+  color: var(--outline);
+}
+.database-header kbd {
+  font: 12px/16px var(--mono);
+  padding: 3px 5px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--container);
+}
+.database-header .utility-actions {
+  gap: 8px;
+  flex-shrink: 0;
+}
+.database-header .export-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.database-header .export-button i {
+  font-size: 18px;
+  line-height: 20px;
+}
+.database-header .export-button:hover {
+  opacity: 0.9;
+}
+.database-header .export-button:disabled {
+  opacity: 0.45;
+  cursor: wait;
+}
+.database-header .export-short {
+  display: none;
+}
+.database-header button:focus-visible,
+.database-header select:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.database-header .stats-strip {
+  border-top: 1px solid var(--line);
+  background: var(--strip);
+}
+.database-header .stats-inner {
+  max-width: 1280px;
+  margin: auto;
+  padding: 8px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.database-header .stats-inner > span {
+  white-space: nowrap;
+}
+.database-header .stats-inner strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.database-header .stats-inner .game-title {
+  font-size: 14px;
+}
+.database-header .stats-separator {
+  color: var(--line);
+}
+@media (max-width: 1023px) {
+  .database-header .header-main {
+    flex-wrap: wrap;
+    padding: 8px 16px;
+  }
+  .database-header .directory-toggle {
+    display: grid;
+  }
+  .database-header .global-search {
+    order: 3;
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .database-header .stats-inner {
+    padding: 8px 16px;
+  }
+  .database-header .brand-group {
+    gap: 12px;
+  }
+}
+@media (max-width: 639px) {
+  .database-header .header-main {
+    gap: 10px 8px;
+  }
+  .database-header .brand-group {
+    gap: 8px;
+    flex: 1;
+  }
+  .database-header .brand-text > span {
+    display: none;
+  }
+  .database-header .brand-text strong {
+    font-size: 14px;
+  }
+  .database-header .brand-icon {
+    width: 28px;
+    height: 28px;
+  }
+  .database-header .export-full {
+    display: none;
+  }
+  .database-header .export-short {
+    display: inline;
+  }
+  .database-header .export-button {
+    padding: 8px 10px;
+  }
+  .database-header .utility-actions {
+    gap: 6px;
+  }
+  .database-header .game-select {
+    padding: 0 4px;
+    max-width: 74px;
+  }
+  .database-header .stats-inner {
+    gap: 4px 12px;
+  }
+  .database-header .game-title {
+    flex-basis: 100%;
+  }
+  .database-header .stats-separator {
+    display: none;
+  }
+  .database-header .global-search kbd {
+    display: none;
+  }
+}
+@media (max-width: 500px) {
+  .database-header .export-short {
+    display: none;
+  }
+  .database-header .export-button {
+    width: 34px;
+    min-height: 34px;
+    padding: 0;
+  }
+}
+@media (max-width: 420px) {
+  .database-header .header-main {
+    padding: 8px 12px;
+  }
+  .database-header .brand-group {
+    flex: none;
+    gap: 4px;
+  }
+  .database-header .utility-actions {
+    margin-left: auto;
+    gap: 4px;
+  }
+  .database-header .stats-inner {
+    padding: 8px 12px;
+    font-size: 11px;
+    gap: 2px 10px;
+  }
+  .database-header .stats-inner .game-title {
+    font-size: 13px;
+  }
+}
+@media (max-width: 389px) {
+  .database-header .brand-text {
+    display: none;
+  }
+}
+
+.database-header .language-control {
+  position: relative;
+  overflow: hidden;
+}
+.database-header .language-control select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.database-header .language-control:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.database-header .global-search input {
+  box-shadow: none;
+  height: auto;
+  border-radius: 0;
+}
+.database-footer {
+  border-top: 1px solid var(--line);
+  background: var(--low);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 18px;
+  max-height: 30dvh;
+  overflow: auto;
+}
+.database-footer .footer-inner {
+  max-width: 1280px;
+  margin: auto;
+  padding: 14px 24px;
+}
+.database-footer .footer-bar,
+.database-footer .footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.database-footer .footer-bar { justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+.database-footer .footer-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+.database-footer .footer-info a { white-space: nowrap; }
+.database-footer .footer-actions { flex-shrink: 0; }
+.database-footer .footer-actions a {
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+}
+.database-footer button {
+  background: none;
+  border: 0;
+  color: var(--primary);
+  padding: 2px 0;
+  height: auto;
+  font-size: 12px;
+  box-shadow: none;
+}
+.database-footer a { color: inherit; text-decoration: none; }
+.database-footer a:hover,
+.database-footer button:hover { color: var(--primary); text-decoration: underline; }
+.database-footer .friend-links {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+@media (max-width: 1023px) {
+  .database-footer .footer-inner { padding: 10px 16px; }
+}

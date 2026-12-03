@@ -1,30 +1,24 @@
-
-const Main = {
-    "Expand All": "Expand All",
-    "Collapse All": "Collapse All",
-    "Copy Name": "Copy Name",
-    "Copy Hash": "Copy Hash",
-    "No comment available": "No comment available",
-    "This native is not used in the scripts": "This native is not used in the scripts",
-    "Namespaces": "Namespaces",
-    "Natives": "Natives",
-    "Comments": "Comments",
-    "Known names": "Known names",
-    "Generate natives.h": "Generate natives.h",
-    "Copyed~": "Copyed~",
+export default {
+  seoDescription: 'Browse {game} native functions by name, namespace, or hash. View signatures, parameters and database notes.',
+  GTAV: 'Grand Theft Auto V',
+  RDR2: 'Red Dead Redemption 2',
+  RDR1: 'Red Dead Redemption',
+  directory: 'Namespace directory',
+  all: 'All',
+  known: 'Named',
+  commented: 'Commented',
+  collapseAll: 'Collapse all',
+  expandAll: 'Expand all',
+  more: 'Show more ({count})',
+  noResults: 'No matching natives',
+  clear: 'Clear filters',
+  loading: 'Loading database…',
+  failed: 'Could not load the game database.',
+  retry: 'Retry',
+  database: 'Game native database',
+  copyright: 'All rights reserved',
+  links: 'Friend links',
+  linksLoading: 'Loading links…',
+  linksFailed: 'Could not load links.',
+  linksEmpty: 'No links available.',
 }
-
-const Games = {
-    "GTAV": "Grand Theft Auto V",
-    "RDR2": "Red Dead: Redemption 2",
-    "RDR1": "Red Dead: Redemption",
-}
-
-const lang = {
-    ...Main,
-    ...Games
-}
-
-
-
-export default lang

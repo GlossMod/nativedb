@@ -1,0 +1,117 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@theme inline {
+  --color-background: var(--surface);
+  --color-foreground: var(--ink);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--on-primary);
+  --color-secondary: var(--secondary-container);
+  --color-secondary-foreground: var(--on-secondary-container);
+  --color-accent: var(--high);
+  --color-accent-foreground: var(--ink);
+  --color-muted: var(--container);
+  --color-muted-foreground: var(--muted);
+  --color-card: var(--panel);
+  --color-border: var(--line);
+  --color-input: var(--line);
+  --color-ring: var(--primary);
+  --color-destructive: var(--error);
+}
+:root {
+  color-scheme: light;
+  --surface: #faf8ff;
+  --panel: #ffffff;
+  --low: #f3f3fe;
+  --container: #ededf9;
+  --high: #e7e7f3;
+  --ink: #191b23;
+  --muted: #434655;
+  --outline: #737686;
+  --line: #c3c6d7;
+  --primary: #004ac6;
+  --on-primary: #ffffff;
+  --warning: #943700;
+  --error: #ba1a1a;
+  --secondary-container: #acbfff;
+  --on-secondary-container: #394c84;
+  --selected: color-mix(in srgb, var(--secondary-container) 60%, var(--panel));
+  --header: var(--panel);
+  --strip: var(--low);
+  --chip: var(--container);
+  --active-tab: var(--panel);
+  --inset: var(--low);
+  --code-surface: var(--panel);
+  --code-keyword: #8137a8;
+  --code-type: #006a63;
+  --code-literal: #934318;
+  --code-comment: #596579;
+  --mono: 'Spline Sans Mono Variable', ui-monospace, monospace;
+  --headline: 'Mulish Variable', sans-serif;
+  font-family: 'Instrument Sans Variable', system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--surface);
+  -webkit-font-smoothing: antialiased;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --surface: #11131b;
+  --panel: #1d1f27;
+  --low: #191b23;
+  --container: #1d1f27;
+  --high: #282a32;
+  --ink: #e1e2ed;
+  --muted: #c3c6d7;
+  --outline: #8d90a0;
+  --line: #434655;
+  --primary: #b4c5ff;
+  --on-primary: #002a78;
+  --warning: #ffb596;
+  --error: #ffb4ab;
+  --secondary-container: #33467e;
+  --on-secondary-container: #a4b6f5;
+  --header: var(--low);
+  --strip: var(--container);
+  --chip: var(--high);
+  --active-tab: var(--high);
+  --inset: var(--high);
+  --code-surface: #0c0e16;
+  --code-keyword: #dba8ff;
+  --code-type: #81d9c9;
+  --code-literal: #f8bc8c;
+  --code-comment: #99a5ba;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-width: 0;
+}
+button,
+select,
+input {
+  font: inherit;
+}
+button {
+  color: inherit;
+  cursor: pointer;
+}
+a {
+  color: var(--primary);
+}
+button,
+a,
+input,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+::selection {
+  color: var(--ink);
+  background: var(--secondary-container);
+}

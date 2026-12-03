@@ -1,16 +1,22 @@
 <!DOCTYPE html>
-<html lang="zh" class="dark">
-
+<html lang="en">
 <head>
   <meta charset="UTF-8">
-  <link rel="icon" href="/favicon.ico">
+  <link rel="icon" type="image/png" sizes="128x128" href="/native-db-gamepad-light.png">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Native DB</title>
+  <meta name="description" content="Browse native functions, signatures, parameters and hashes for GTA V, Red Dead Redemption 2 and Red Dead Redemption.">
+  <link rel="canonical" href="https://nativedb.aoe.top/">
+  <script>
+    let preference
+    try { preference = localStorage.getItem('nativedb-theme') } catch {}
+    const initialTheme = preference === 'dark' || (preference !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'
+    document.documentElement.dataset.theme = initialTheme
+    if (initialTheme === 'dark') document.querySelector('link[rel="icon"]').href = '/native-db-gamepad-dark.png'
+  </script>
 </head>
-
 <body>
   <div id="app"></div>
-  <script type="module" src="/src/main.ts"></script>
+  <script type="module" src="/src/main.tsx"></script>
 </body>
-
 </html>
