@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
-import type { Catalog, DirectoryGroup, NativeFilter, SearchGroup } from './database-format'
+import { isNamedNative, type Catalog, type DirectoryGroup, type NativeFilter, type SearchGroup } from './database-format'
 import { isGame, type Game } from './routes'
 
 type ResourceState<T> =
@@ -112,7 +112,7 @@ export function findNatives(
   const query = search.trim().toLowerCase()
   return groups.flatMap((group) => {
     const entries = group.entries.filter((entry) => {
-      if (filter === 'known' && entry.name.startsWith('_')) return false
+      if (filter === 'known' && !isNamedNative(entry.name)) return false
       if (filter === 'commented' && !entry.commented) return false
       return !query
         || (group.name + '::' + entry.name).toLowerCase().includes(query)

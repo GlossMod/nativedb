@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import GitHubLink from '@/components/GitHubLink'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { languageTag, type Game } from '@/data/routes'
+import { gameLabels, games, languageTag, type Game } from '@/data/routes'
 import { loadExport } from '@/data/natives'
 import { downloadNatives } from '@/ts/exportNatives'
 import { languageNames, useI18n, type Locale } from '@/i18n'
@@ -31,6 +31,17 @@ export default function DatabaseHeader({
   onToggleDirectory,
 }: DatabaseHeaderProps) {
   const { t, locale, setLocale } = useI18n()
+  const sdkHeader = game === 'GTAVI-Xbox'
+    ? import.meta.env.BASE_URL + 'data/' + game + '/natives.h'
+    : undefined
+  const exportLabel = t(sdkHeader ? 'headerDownload' : 'headerExport')
+  const exportContents = (
+    <>
+      <i className="mdi mdi-download" aria-hidden="true" />
+      <span className="export-full">{exportLabel}</span>
+      <span className="export-short">natives.h</span>
+    </>
+  )
   const searchInput = useRef<HTMLInputElement>(null)
   const exportRequest = useRef<AbortController | null>(null)
   const [exportStatus, setExportStatus] = useState<'idle' | 'loading' | 'failed'>('idle')
@@ -136,13 +147,16 @@ export default function DatabaseHeader({
           </Link>
           <select
             className="game-select"
+            data-game={game}
             value={game}
             aria-label={t('headerGame')}
             onChange={(event) => onChangeGame(event.target.value)}
           >
-            <option value="GTAV">GTA V</option>
-            <option value="RDR2">RDR 2</option>
-            <option value="RDR1">RDR 1</option>
+            {games.map((id) => (
+              <option key={id} value={id}>
+                {gameLabels[id]}
+              </option>
+            ))}
           </select>
         </div>
         <form className="global-search" role="search" onSubmit={(event) => event.preventDefault()}>
@@ -185,16 +199,17 @@ export default function DatabaseHeader({
             </select>
           </label>
           <Button
+            asChild={Boolean(sdkHeader)}
             className="export-button"
-            aria-label={t('headerExport')}
+            aria-label={exportLabel}
             disabled={exportStatus === 'loading'}
             aria-busy={exportStatus === 'loading'}
-            title={t('headerExport')}
-            onClick={exportGame}
+            title={exportLabel}
+            onClick={sdkHeader ? undefined : exportGame}
           >
-            <i className="mdi mdi-download" aria-hidden="true" />
-            <span className="export-full">{t('headerExport')}</span>
-            <span className="export-short">natives.h</span>
+            {sdkHeader ? (
+              <a href={sdkHeader} download="natives.h">{exportContents}</a>
+            ) : exportContents}
           </Button>
         </div>
       </div>

@@ -14,6 +14,7 @@ Native DB 库是为Mod开发者准备的一个数据库，你可以便捷的在�
 Native DB 地址: https://nativedb.aoe.top
 
 ### 包含游戏
+- [GTAVI-Xbox](public/data/GTAVI-Xbox/natives.json)（Xbox Scarlett 1.0.2.1，6,829 条声明）
 - [GTA5](https://mod.3dmgame.com/GTA)
 - [荒野大镖客: 救赎](https://mod.3dmgame.com/RDR)
 - [荒野大镖客：救赎2](https://mod.3dmgame.com/RDR2)
@@ -29,9 +30,14 @@ Native DB 地址: https://nativedb.aoe.top
 数据在 [public/data](https://github.com/GlossMod/nativedb/tree/main/public/data) 目录下
 
 ### 原始数据
+- GTAVI-Xbox 数据整理自 Gloss-Hook-VI SDK 的 [natives.h](public/data/GTAVI-Xbox/natives.h)。原型、VM 单元布局、命名空间和命名置信度来自 modpapi/scripthook-vi 贡献者的 [GTA VI NativeDB](https://github.com/modpapi/scripthook-vi/tree/78032d49a1e67941f370962707bb324670f82ca1/nativedb/db/1794606036)，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 授权，此处转换为 Native DB 的 JSON 格式。
 - [gta5-nativedb-data](https://github.com/alloc8or/gta5-nativedb-data)
 - [rdr3-nativedb-data](https://github.com/alloc8or/rdr3-nativedb-data)
 - [rdr-nativedb-data](https://github.com/emoose/rdr-nativedb-data)
+
+### 更新 GTAVI-Xbox 数据
+
+用新版 SDK 的同名头文件替换 `public/data/GTAVI-Xbox/natives.h` 后，在项目根目录运行 `node scripts/import-gtavi-xbox.mjs` 可重新生成数据库。`HASH_` 加 16 位十六进制数表示未命名条目。每条记录保留相对游戏映像基址的处理函数 RVA、命名置信度及参数和返回值占用的 VM 单元数，每个单元为 8 字节。此构建的 SDK 通过快照提供 `PLAYER::PLAYER_PED_ID` 和 `ENTITY::GET_ENTITY_COORDS` 两个可调用包装。其余条目用于查阅签名。
 
 ### 反馈
 

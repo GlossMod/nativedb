@@ -14,6 +14,7 @@ import {
   languageTag,
   locales,
   nativePath,
+  parseGame,
   type Game,
   type Locale,
 } from '@/data/routes'
@@ -24,11 +25,11 @@ import '../workspace.css'
 export function DatabaseRoute() {
   const { locale, game: gameParam, namespace, nativeName } = useParams()
   const { search, hash, pathname } = useLocation()
-  const legacyGame = locale?.toUpperCase()
-  const legacy = !locale || (isGame(legacyGame) && !gameParam && !namespace)
+  const legacyGame = parseGame(locale)
+  const legacy = !locale || (legacyGame !== undefined && !gameParam && !namespace)
   if (!isLocale(locale) && !legacy) return <MissingPage />
-  const game = (legacy ? legacyGame || 'GTAV' : gameParam || 'GTAV').toUpperCase()
-  if (!isGame(game)) return <MissingPage />
+  const game = legacy ? legacyGame ?? 'GTAV' : parseGame(gameParam ?? 'GTAV')
+  if (!game) return <MissingPage />
   const language = isLocale(locale) ? locale : preferredLocale()
   const path = namespace && nativeName
     ? nativePath(language, game, namespace, nativeName)

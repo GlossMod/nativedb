@@ -1,5 +1,5 @@
 import { useLocation, useNavigate, useParams } from 'react-router'
-import { gamePath, isGame, isLocale, nativePath, type Locale } from '@/data/routes'
+import { gamePath, isLocale, nativePath, parseGame, type Locale } from '@/data/routes'
 import en from './en_US'
 import zh from './zh_CN'
 import { headerEn, headerZh } from './header'
@@ -34,10 +34,9 @@ export function useI18n() {
   const locale = isLocale(params.locale) ? params.locale : 'en'
   const navigate = useNavigate()
   const { search, hash } = useLocation()
-  const game = params.game?.toUpperCase()
   function setLocale(value: Locale) {
     document.cookie = 'language=' + value + '; Path=/; Max-Age=31536000; SameSite=Lax'
-    const activeGame = isGame(game) ? game : 'GTAV'
+    const activeGame = parseGame(params.game ?? params.locale) ?? 'GTAV'
     const destination =
       params.namespace && params.nativeName
         ? nativePath(value, activeGame, params.namespace, params.nativeName)

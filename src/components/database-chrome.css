@@ -80,6 +80,9 @@
 .database-header .directory-toggle {
   display: none;
 }
+.database-header .game-select[data-game='GTAVI-Xbox'] {
+  max-width: 120px;
+}
 .database-header .game-select {
   height: 30px;
   border: 1px solid var(--line);

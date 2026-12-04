@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { Catalog, SearchGroup } from '../src/data/database-format'
+import { isNamedNative, type Catalog, type SearchGroup } from '../src/data/database-format'
 import type { Game } from '../src/data/routes'
 
 export interface NativeRecord {
@@ -39,7 +39,7 @@ export function createCatalog(records: INatives): Catalog {
     stats.natives += natives.length
     for (const native of natives) {
       if (native.comment.trim()) stats.comments++
-      if (!native.name.startsWith('_')) stats.known++
+      if (isNamedNative(native.name)) stats.known++
     }
     return { name, count: natives.length }
   })
@@ -57,6 +57,8 @@ export function createSearchIndex(records: INatives): SearchGroup[] {
       fields: [
         native.jhash,
         native.gta_hash,
+        native.handler_rva,
+        native.name_confidence,
         native.comment,
         ...(native.old_names ?? []),
         ...native.params.map((param) => param.name),

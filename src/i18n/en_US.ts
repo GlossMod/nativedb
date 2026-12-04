@@ -1,6 +1,7 @@
 export default {
   seoDescription: 'Browse {game} native functions by name, namespace, or hash. View signatures, parameters and database notes.',
   GTAV: 'Grand Theft Auto V',
+  'GTAVI-Xbox': 'GTAVI-Xbox',
   RDR2: 'Red Dead Redemption 2',
   RDR1: 'Red Dead Redemption',
   directory: 'Namespace directory',

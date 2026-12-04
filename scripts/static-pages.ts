@@ -3,12 +3,12 @@ import { dirname, join, resolve } from 'node:path'
 import {
   gamePath,
   games,
-  isGame,
   isLocale,
   languageTag,
   locales,
   nativePath,
   nativeSignature,
+  parseGame,
   type Game,
   type Locale,
 } from '../src/data/routes'
@@ -54,9 +54,9 @@ function parsePageRoute(path: string): PageRoute | undefined {
   const [locale, ...segments] = parts
   if (!isLocale(locale)) return
   const game = segments.length === 1 || segments.length === 3
-    ? segments.shift()?.toUpperCase()
+    ? parseGame(segments.shift())
     : 'GTAV'
-  if (!isGame(game) || (segments.length !== 0 && segments.length !== 2)) return
+  if (!game || (segments.length !== 0 && segments.length !== 2)) return
   const [namespace, name] = segments
   return { locale, game, namespace, name, path: namespace && name
     ? nativePath(locale, game, namespace, name)

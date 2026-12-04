@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { nativePath, type Game } from '@/data/routes'
+import { isNamedNative } from '@/data/database-format'
+import { gameLabels, nativePath, type Game } from '@/data/routes'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useI18n } from '@/i18n'
@@ -48,15 +49,21 @@ export function NativeInspector({
   const [language, setLanguage] = useState('cpp')
   const [feedback, setFeedback] = useState('')
   const feedbackTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const gameName =
-    ({ GTAV: 'GTA V', RDR2: 'RDR 2', RDR1: 'RDR 1' } as Record<string, string>)[game] || game
+  const gameName = gameLabels[game]
   const name = native.name || hash
   const fullName = `${namespace}::${name}`
-  const known = Boolean(native.name) && !/^_?0x/i.test(native.name) && !native.name.startsWith('_')
+  const known = isNamedNative(native.name)
   const comment = (native.comment || '').trim()
   const firstLine = comment.split(/\r?\n/, 1)[0] || ''
   const summary = firstLine.length <= 240 ? firstLine : ''
   const notes = summary ? comment.slice(summary.length).trim() : comment
+  const sdkMetadata = ([
+    ['inspectorNameConfidence', native.name_confidence],
+    ['inspectorHandlerRva', native.handler_rva],
+    ['inspectorArgumentCells', native.argument_cells],
+    ['inspectorResultCells', native.result_cells],
+    ['inspectorParameterCells', native.parameter_cells && '[' + native.parameter_cells.join(', ') + ']'],
+  ] as const).filter(([, value]) => value !== undefined)
   const isEllipsis = (param: IParams) =>
     param.name.trim() === '...' || param.type.trim() === '...'
   // RDR 2's variadic records already include { type: '', name: '...' }.
@@ -234,6 +241,16 @@ export function NativeInspector({
             <span>{t('inspectorReturn')}</span>
             <code>{native.return_type}</code>
           </div>
+          {sdkMetadata.length > 0 && (
+            <dl className="parameter-list">
+              {sdkMetadata.map(([label, value]) => (
+                <div className="return-type" key={label}>
+                  <dt>{t(label)}</dt>
+                  <dd><code>{value}</code></dd>
+                </div>
+              ))}
+            </dl>
+          )}
           {Boolean(native.unused) && (
             <p className="unused-note">
               <i className="mdi mdi-information-outline" aria-hidden="true" />{' '}

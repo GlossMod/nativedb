@@ -1,6 +1,7 @@
 export default {
   seoDescription: '按名称、命名空间或哈希搜索{game}原生函数，查看函数签名、参数与数据库注释。',
   GTAV: '侠盗猎车手 V',
+  'GTAVI-Xbox': 'GTAVI-Xbox',
   RDR2: '荒野大镖客：救赎 2',
   RDR1: '荒野大镖客：救赎',
   directory: '命名空间与函数目录',
